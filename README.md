@@ -11,11 +11,11 @@ Catering managers can manage packages, menu items, customer requests and events.
 
 ## Live Website
 
-https://YOUR-CLIENT-DOMAIN.vercel.app
+https://caterpro.netlify.app
 
 ## Server API
 
-https://YOUR-SERVER-DOMAIN
+    https://caterpro-server-erra.onrender.com
 
 ## Key Features
 
@@ -62,7 +62,7 @@ npm install
 Create `.env.local`:
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:5000
+NEXT_PUBLIC_API_URL=    https://caterpro-server-erra.onrender.com
 ```
 
 Start development server:
@@ -91,6 +91,26 @@ npm run build
 - `/dashboard/manager`
 - `/dashboard/admin`
 
+## Deployment
+
+- Hosting: Render
+- Database: MongoDB Atlas
+
+## Environment Variables
+
+- PORT
+- NODE_ENV
+- CLIENT_URL
+- MONGODB_URI
+- DB_NAME
+- BETTER_AUTH_URL
+- BETTER_AUTH_SECRET
+- GOOGLE_CLIENT_ID
+- GOOGLE_CLIENT_SECRET
+- GEMINI_API_KEY
+- SSL_STORE_ID
+- SSL_STORE_PASSWORD
+- SSL_IS_LIVE
 ## License
 
 Developed as part of Assignment-10_CAT_0015.
