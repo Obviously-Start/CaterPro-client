@@ -1,79 +1,51 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import Analytics from "@/components/Analytics";
 import {
   Users,
   Package,
   ClipboardList,
   ShieldCheck,
-  LogOut,
   ArrowRight,
-  Settings,
+  Tags,
+  CreditCard,
+  UserCheck,
 } from "lucide-react";
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const [name, setName] = useState("Admin");
-  const [loading, setLoading] = useState(true);
+  const { data } = authClient.useSession();
 
-  useEffect(() => {
-    let active = true;
+  const name = data?.user.name || "Admin";
 
-    async function loadUser() {
-      try {
-        const { data, error } = await authClient.getSession();
-
-        if (error || !data?.user) {
-          router.replace("/login");
-          return;
-        }
-
-        const user = data.user as { name?: string; role?: string };
-
-        if (user.role?.toLowerCase() !== "admin") {
-          router.replace("/dashboard");
-          return;
-        }
-
-        if (active) setName(user.name || "Admin");
-      } catch {
-        router.replace("/login");
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    loadUser();
-
-    return () => {
-      active = false;
-    };
-  }, [router]);
-
-  async function handleLogout() {
+  const handleLogout = async () => {
     await authClient.signOut();
-    router.replace("/login");
+    router.replace("/");
     router.refresh();
-  }
-
-  if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#0B0B0B] text-white">
-        Loading dashboard...
-      </main>
-    );
-  }
+  };
 
   const adminLinks = [
     {
       title: "User Management",
-      description: "Manage platform users and their roles.",
+      description: "Manage users, roles and account access.",
       href: "/dashboard/admin/users",
       icon: Users,
+    },
+    {
+      title: "Catering Managers",
+      description: "Review manager applications and authorization.",
+      href: "/dashboard/admin/managers",
+      icon: UserCheck,
+    },
+    {
+      title: "Customers",
+      description: "Manage registered customers and their roles.",
+      href: "/dashboard/admin/customers",
+      icon: ShieldCheck,
     },
     {
       title: "Package Management",
@@ -82,76 +54,97 @@ export default function AdminDashboard() {
       icon: Package,
     },
     {
+      title: "Category Management",
+      description: "Create and manage catering categories.",
+      href: "/dashboard/admin/categories",
+      icon: Tags,
+    },
+    {
       title: "Booking Management",
-      description: "Review and monitor customer bookings.",
+      description: "Monitor bookings across the platform.",
       href: "/dashboard/admin/bookings",
       icon: ClipboardList,
     },
     {
-      title: "Platform Settings",
-      description: "Access platform administration settings.",
-      href: "/dashboard/admin/settings",
-      icon: Settings,
+      title: "Transactions",
+      description: "Review payment and transaction records.",
+      href: "/dashboard/admin/transactions",
+      icon: CreditCard,
     },
   ];
 
   return (
-    <main className="min-h-screen bg-[#0B0B0B] px-5 py-10 text-white sm:px-8">
+    <main className="min-h-screen bg-[#0b0b0b] px-4 py-8 text-white sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-7">
           <div>
-            <Link href="/" className="text-2xl font-bold">
-              Cater<span className="text-[#D5A653]">Pro</span>
-            </Link>
-            <p className="mt-1 text-sm text-white/50">Admin Dashboard</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#d5a653]">
+              Administration Portal
+            </p>
+
+            <h1 className="mt-3 text-3xl font-bold sm:text-4xl">
+              Welcome back, {name}!
+            </h1>
+
+            <p className="mt-2 text-sm text-zinc-400">
+              Manage platform users, catering businesses and activities.
+            </p>
           </div>
 
           <button
             onClick={handleLogout}
-            className="flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm hover:border-red-400 hover:text-red-400"
+            className="flex items-center gap-2 rounded-lg border border-white/10 px-4 py-3 text-sm transition hover:border-red-500/40 hover:text-red-400"
           >
-            <LogOut size={17} /> Logout
+            Logout
           </button>
         </header>
 
-        <section className="py-12">
-          <div className="flex items-center gap-3">
-            <ShieldCheck size={25} className="text-[#D5A653]" />
-            <p className="text-sm font-semibold tracking-widest text-[#D5A653]">
-              ADMINISTRATION PORTAL
+        <section className="mt-8">
+          <Analytics />
+        </section>
+
+        <section className="mt-12">
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold">
+              Platform Management
+            </h2>
+
+            <p className="mt-2 text-sm text-zinc-500">
+              Manage all major CaterPro operations.
             </p>
           </div>
 
-          <h1 className="mt-4 text-3xl font-bold sm:text-4xl">
-            Welcome back, {name}!
-          </h1>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {adminLinks.map((item) => {
+              const Icon = item.icon;
 
-          <p className="mt-3 text-white/55">
-            Manage users, catering packages and booking activities across CaterPro.
-          </p>
-        </section>
+              return (
+                <Link
+                  key={item.title}
+                  href={item.href}
+                  className="group rounded-2xl border border-white/10 bg-[#151515] p-6 transition hover:-translate-y-1 hover:border-[#d5a653]/50"
+                >
+                  <Icon size={28} className="text-[#d5a653]" />
 
-        <section className="grid gap-5 sm:grid-cols-2">
-          {adminLinks.map((item) => {
-            const Icon = item.icon;
+                  <h3 className="mt-5 text-lg font-semibold">
+                    {item.title}
+                  </h3>
 
-            return (
-              <Link
-                key={item.title}
-                href={item.href}
-                className="rounded-2xl border border-white/10 bg-[#151515] p-7 transition hover:border-[#D5A653]/60"
-              >
-                <Icon size={30} className="text-[#D5A653]" />
-                <h2 className="mt-6 text-xl font-semibold">{item.title}</h2>
-                <p className="mt-2 text-sm text-white/50">
-                  {item.description}
-                </p>
-                <span className="mt-6 flex items-center gap-2 text-sm text-[#D5A653]">
-                  Open Management <ArrowRight size={16} />
-                </span>
-              </Link>
-            );
-          })}
+                  <p className="mt-2 text-sm leading-6 text-zinc-500">
+                    {item.description}
+                  </p>
+
+                  <span className="mt-6 flex items-center gap-2 text-sm font-semibold text-[#d5a653]">
+                    Open Management
+                    <ArrowRight
+                      size={16}
+                      className="transition group-hover:translate-x-1"
+                    />
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
         </section>
       </div>
     </main>

@@ -452,7 +452,10 @@ export default function ManagerBookingsPage() {
                     <div>
                       <p className="text-xs text-zinc-500">Payment Status</p>
                       <p className="mt-1 text-sm text-zinc-300">
-                        {booking.paymentStatus || "Unpaid"}
+                        {booking.status === "Completed" &&
+                        booking.paymentStatus !== "Paid"
+                          ? "Awaiting Payment"
+                          : booking.paymentStatus || "Pending"}
                       </p>
                     </div>
 

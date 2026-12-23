@@ -1,145 +1,140 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import Analytics from "@/components/Analytics";
 import {
   Package,
   ClipboardList,
   Plus,
-  LogOut,
+  CalendarDays,
+  CreditCard,
   ArrowRight,
-  LayoutDashboard,
+  LogOut,
 } from "lucide-react";
 
 export default function ManagerDashboard() {
   const router = useRouter();
-  const [name, setName] = useState("Manager");
-  const [loading, setLoading] = useState(true);
+  const { data } = authClient.useSession();
 
-  useEffect(() => {
-    let active = true;
+  const name = data?.user.name || "Manager";
 
-    async function loadUser() {
-      try {
-        const { data, error } = await authClient.getSession();
-
-        if (error || !data?.user) {
-          router.replace("/login");
-          return;
-        }
-
-        const user = data.user as { name?: string; role?: string };
-
-        if (user.role?.toLowerCase() !== "manager") {
-          router.replace("/dashboard");
-          return;
-        }
-
-        if (active) setName(user.name || "Manager");
-      } catch {
-        router.replace("/login");
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    loadUser();
-
-    return () => {
-      active = false;
-    };
-  }, [router]);
-
-  async function handleLogout() {
+  const handleLogout = async () => {
     await authClient.signOut();
-    router.replace("/login");
+    router.replace("/");
     router.refresh();
-  }
+  };
 
-  if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#0B0B0B] text-white">
-        Loading dashboard...
-      </main>
-    );
-  }
+  const links = [
+    {
+      title: "Manage Packages",
+      description: "Create, update and manage catering packages.",
+      href: "/dashboard/manager/packages",
+      icon: Package,
+    },
+    {
+      title: "Booking Requests",
+      description: "Review customer requests and make decisions.",
+      href: "/dashboard/manager/bookings",
+      icon: ClipboardList,
+    },
+    {
+      title: "Manage Events",
+      description: "Track preparation and event progress.",
+      href: "/dashboard/manager/events",
+      icon: CalendarDays,
+    },
+    {
+      title: "Payment Records",
+      description: "Monitor successful and pending payments.",
+      href: "/dashboard/manager/payments",
+      icon: CreditCard,
+    },
+    {
+      title: "Create Package",
+      description: "Publish a new catering package.",
+      href: "/dashboard/manager/packages/new",
+      icon: Plus,
+    },
+  ];
 
   return (
-    <main className="min-h-screen bg-[#0B0B0B] px-5 py-10 text-white sm:px-8">
+    <main className="min-h-screen bg-[#0b0b0b] px-4 py-8 text-white sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-7">
           <div>
-            <Link href="/" className="text-2xl font-bold">
-              Cater<span className="text-[#D5A653]">Pro</span>
-            </Link>
-            <p className="mt-1 text-sm text-white/50">Manager Dashboard</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#d5a653]">
+              Management Portal
+            </p>
+
+            <h1 className="mt-3 text-3xl font-bold sm:text-4xl">
+              Welcome back, {name}!
+            </h1>
+
+            <p className="mt-2 text-sm text-zinc-400">
+              Manage your catering business and customer events.
+            </p>
           </div>
 
           <button
             onClick={handleLogout}
-            className="flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm hover:border-red-400 hover:text-red-400"
+            className="flex items-center gap-2 rounded-lg border border-white/10 px-4 py-3 text-sm transition hover:border-red-500/40 hover:text-red-400"
           >
-            <LogOut size={17} /> Logout
+            <LogOut size={17} />
+            Logout
           </button>
         </header>
 
-        <section className="py-12">
-          <p className="text-sm font-semibold tracking-widest text-[#D5A653]">
-            MANAGEMENT PORTAL
-          </p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-4xl">
-            Welcome back, {name}!
-          </h1>
-          <p className="mt-3 text-white/55">
-            Manage your catering packages and customer booking requests.
-          </p>
+        <section className="mt-8">
+          <Analytics />
         </section>
 
-        <section className="grid gap-5 md:grid-cols-3">
-          <Link
-            href="/dashboard/manager/packages"
-            className="rounded-2xl border border-white/10 bg-[#151515] p-7 transition hover:border-[#D5A653]/60"
-          >
-            <Package size={30} className="text-[#D5A653]" />
-            <h2 className="mt-6 text-xl font-semibold">Manage Packages</h2>
-            <p className="mt-2 text-sm text-white/50">
-              Create, update and manage your catering packages.
+        <section className="mt-12">
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold">
+              Business Management
+            </h2>
+            <p className="mt-2 text-sm text-zinc-500">
+              Access your daily catering operations.
             </p>
-            <span className="mt-6 flex items-center gap-2 text-sm text-[#D5A653]">
-              Manage Packages <ArrowRight size={16} />
-            </span>
-          </Link>
+          </div>
 
-          <Link
-            href="/dashboard/manager/bookings"
-            className="rounded-2xl border border-white/10 bg-[#151515] p-7 transition hover:border-[#D5A653]/60"
-          >
-            <ClipboardList size={30} className="text-[#D5A653]" />
-            <h2 className="mt-6 text-xl font-semibold">Booking Requests</h2>
-            <p className="mt-2 text-sm text-white/50">
-              Review and accept or reject customer requests.
-            </p>
-            <span className="mt-6 flex items-center gap-2 text-sm text-[#D5A653]">
-              View Requests <ArrowRight size={16} />
-            </span>
-          </Link>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {links.map((item) => {
+              const Icon = item.icon;
 
-          <Link
-            href="/dashboard/manager/packages/new"
-            className="rounded-2xl border border-white/10 bg-[#151515] p-7 transition hover:border-[#D5A653]/60"
-          >
-            <Plus size={30} className="text-[#D5A653]" />
-            <h2 className="mt-6 text-xl font-semibold">Add New Package</h2>
-            <p className="mt-2 text-sm text-white/50">
-              Add a new catering package to your collection.
-            </p>
-            <span className="mt-6 flex items-center gap-2 text-sm text-[#D5A653]">
-              Create Package <ArrowRight size={16} />
-            </span>
-          </Link>
+              return (
+                <Link
+                  key={item.title}
+                  href={item.href}
+                  className="group rounded-2xl border border-white/10 bg-[#151515] p-6 transition hover:-translate-y-1 hover:border-[#d5a653]/50"
+                >
+                  <Icon
+                    size={28}
+                    className="text-[#d5a653]"
+                  />
+
+                  <h3 className="mt-5 text-lg font-semibold">
+                    {item.title}
+                  </h3>
+
+                  <p className="mt-2 text-sm leading-6 text-zinc-500">
+                    {item.description}
+                  </p>
+
+                  <span className="mt-6 flex items-center gap-2 text-sm font-semibold text-[#d5a653]">
+                    Open Management
+                    <ArrowRight
+                      size={16}
+                      className="transition group-hover:translate-x-1"
+                    />
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
         </section>
       </div>
     </main>

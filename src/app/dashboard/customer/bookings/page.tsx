@@ -425,7 +425,10 @@ export default function CustomerBookingsPage() {
                     <div>
                       <p className="text-xs text-zinc-500">Payment Status</p>
                       <p className="mt-1 text-sm text-zinc-300">
-                        {booking.paymentStatus || "Unpaid"}
+                        {booking.status === "Completed" &&
+                        booking.paymentStatus !== "Paid"
+                          ? "Awaiting Payment"
+                          : booking.paymentStatus || "Pending"}
                       </p>
                     </div>
 
@@ -443,7 +446,11 @@ export default function CustomerBookingsPage() {
 
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-black/20 p-5">
                     <p className="text-xs text-zinc-500">
-                      Payment: {booking.paymentStatus || "Unpaid"}
+                      Payment:{" "}
+                      {booking.status === "Completed" &&
+                      booking.paymentStatus !== "Paid"
+                        ? "Awaiting Payment"
+                        : booking.paymentStatus || "Pending"}
                     </p>
 
                     {booking.status === "Pending" && (

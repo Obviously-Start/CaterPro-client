@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Menu,
   X,
@@ -12,6 +13,7 @@ import {
   LogOut,
   UserRound,
 } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 
 const navigation = [
   { name: "Home", href: "/" },
@@ -21,21 +23,59 @@ const navigation = [
 ];
 
 export default function Navbar() {
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
- 
-  const user = null;
+  const { data: session, isPending } = authClient.useSession();
+
+  const user = session?.user as
+    | {
+        name?: string;
+        email?: string;
+        image?: string | null;
+        role?: string;
+      }
+    | undefined;
+
+  const dashboardPath =
+    user?.role === "Admin"
+      ? "/dashboard/admin"
+      : user?.role === "Manager"
+        ? "/dashboard/manager"
+        : "/dashboard/customer";
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+
+    try {
+      await authClient.signOut();
+      setDropdownOpen(false);
+      setMobileOpen(false);
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setLoggingOut(false);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0b0b0b]/95 backdrop-blur-xl">
       <nav className="container-custom flex h-20 items-center justify-between">
-        <Link href="/" className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#c89b55] text-black">
+        <Link
+          href="/"
+          className="flex items-center gap-3"
+          onClick={() => setMobileOpen(false)}
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#d5a653] text-black">
             <UtensilsCrossed size={22} />
           </span>
 
-          <span className="text-2xl font-bold tracking-tight">
-            Cater<span className="text-[#c89b55]">Pro</span>
+          <span className="text-2xl font-bold tracking-tight text-white">
+            Cater<span className="text-[#d5a653]">Pro</span>
           </span>
         </Link>
 
@@ -44,7 +84,7 @@ export default function Navbar() {
             <Link
               key={item.href}
               href={item.href}
-              className="text-sm font-medium text-gray-300 transition hover:text-[#c89b55]"
+              className="text-sm font-medium text-gray-300 transition hover:text-[#d5a653]"
             >
               {item.name}
             </Link>
@@ -52,42 +92,75 @@ export default function Navbar() {
         </div>
 
         <div className="hidden items-center gap-3 lg:flex">
-          {user ? (
-            <div className="group relative">
+          {isPending ? (
+            <div className="h-10 w-28 animate-pulse rounded-lg bg-white/10" />
+          ) : user ? (
+            <div className="relative">
               <button
                 type="button"
-                className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2"
+                onClick={() => setDropdownOpen((open) => !open)}
+                aria-expanded={dropdownOpen}
+                className="flex items-center gap-3 rounded-xl border border-white/10 px-3 py-2 transition hover:border-[#d5a653]/50"
               >
-                <UserRound size={19} />
-                <span className="text-sm">My Account</span>
-                <ChevronDown size={16} />
+                {user.image ? (
+                  <img
+                    src={user.image}
+                    alt={user.name || "Profile"}
+                    className="h-9 w-9 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#d5a653]/15 text-[#d5a653]">
+                    <UserRound size={18} />
+                  </span>
+                )}
+
+                <span className="max-w-28 truncate text-sm font-medium text-white">
+                  {user.name || "My Account"}
+                </span>
+
+                <ChevronDown size={16} className="text-gray-400" />
               </button>
 
-              <div className="invisible absolute right-0 top-full mt-2 w-48 rounded-xl border border-white/10 bg-[#151515] p-2 opacity-0 shadow-xl transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-                <Link
-                  href="/dashboard/customer"
-                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-white/5"
-                >
-                  <LayoutDashboard size={16} />
-                  Dashboard
-                </Link>
+              {dropdownOpen && (
+                <div className="absolute right-0 top-full mt-3 w-60 rounded-xl border border-white/10 bg-[#151515] p-2 shadow-2xl">
+                  <div className="border-b border-white/10 px-3 py-3">
+                    <p className="truncate text-sm font-semibold text-white">
+                      {user.name}
+                    </p>
+                    <p className="truncate text-xs text-gray-500">
+                      {user.email}
+                    </p>
+                    <p className="mt-2 text-xs font-semibold text-[#d5a653]">
+                      {user.role || "Customer"}
+                    </p>
+                  </div>
 
-                <button
-                  type="button"
-                  disabled
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-400"
-                  title="Logout will be connected with BetterAuth"
-                >
-                  <LogOut size={16} />
-                  Logout
-                </button>
-              </div>
+                  <Link
+                    href={dashboardPath}
+                    onClick={() => setDropdownOpen(false)}
+                    className="mt-2 flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-300 transition hover:bg-white/5 hover:text-[#d5a653]"
+                  >
+                    <LayoutDashboard size={17} />
+                    Dashboard
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    disabled={loggingOut}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
+                  >
+                    <LogOut size={17} />
+                    {loggingOut ? "Logging out..." : "Logout"}
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <>
               <Link
                 href="/login"
-                className="rounded-lg px-5 py-3 text-sm font-semibold transition hover:text-[#c89b55]"
+                className="rounded-lg px-5 py-3 text-sm font-semibold text-white transition hover:text-[#d5a653]"
               >
                 Login
               </Link>
@@ -104,7 +177,7 @@ export default function Navbar() {
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
           onClick={() => setMobileOpen((previous) => !previous)}
-          className="rounded-lg border border-white/10 p-2 lg:hidden"
+          className="rounded-lg border border-white/10 p-2 text-white lg:hidden"
         >
           {mobileOpen ? <X size={23} /> : <Menu size={23} />}
         </button>
@@ -118,7 +191,7 @@ export default function Navbar() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-3 text-sm text-gray-300 transition hover:bg-white/5 hover:text-[#c89b55]"
+                className="rounded-lg px-3 py-3 text-sm text-gray-300 transition hover:bg-white/5 hover:text-[#d5a653]"
               >
                 {item.name}
               </Link>
@@ -126,21 +199,56 @@ export default function Navbar() {
 
             <div className="my-2 border-t border-white/10" />
 
-            {user ? (
-              <Link
-                href="/dashboard/customer"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2 rounded-lg px-3 py-3 text-sm hover:bg-white/5"
-              >
-                <LayoutDashboard size={17} />
-                Dashboard
-              </Link>
+            {isPending ? (
+              <div className="h-10 animate-pulse rounded-lg bg-white/10" />
+            ) : user ? (
+              <>
+                <div className="flex items-center gap-3 px-3 py-3">
+                  {user.image ? (
+                    <img
+                      src={user.image}
+                      alt={user.name || "Profile"}
+                      className="h-10 w-10 rounded-full object-cover"
+                    />
+                  ) : (
+                    <UserRound className="text-[#d5a653]" size={22} />
+                  )}
+
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">
+                      {user.name}
+                    </p>
+                    <p className="truncate text-xs text-gray-500">
+                      {user.email}
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href={dashboardPath}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 rounded-lg px-3 py-3 text-sm text-gray-300 hover:bg-white/5"
+                >
+                  <LayoutDashboard size={17} />
+                  Dashboard
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                  className="flex items-center gap-2 rounded-lg px-3 py-3 text-left text-sm text-red-400 hover:bg-red-500/10 disabled:opacity-50"
+                >
+                  <LogOut size={17} />
+                  {loggingOut ? "Logging out..." : "Logout"}
+                </button>
+              </>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 <Link
                   href="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="secondary-button"
+                  className="secondary-button text-center"
                 >
                   Login
                 </Link>
@@ -148,7 +256,7 @@ export default function Navbar() {
                 <Link
                   href="/register"
                   onClick={() => setMobileOpen(false)}
-                  className="primary-button"
+                  className="primary-button text-center"
                 >
                   Register
                 </Link>

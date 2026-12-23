@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Getting Started
+# CaterPro – Catering Service Management Platform
 
-First, run the development server:
+CaterPro is a full-stack catering service management platform that connects customers with professional catering businesses.
+
+## Project Purpose
+
+The platform allows customers to explore catering packages, view included menus, submit event booking requests, track booking progress and pay after successful service completion.
+
+Catering managers can manage packages, menu items, customer requests and events. Admins can manage users, managers, categories and platform activities.
+
+## Live Website
+
+https://YOUR-CLIENT-DOMAIN.vercel.app
+
+## Server API
+
+https://YOUR-SERVER-DOMAIN
+
+## Key Features
+
+- Responsive landing page and navigation.
+- Dynamic catering packages.
+- Package details and included menu items.
+- Package search, filtering, sorting and pagination.
+- BetterAuth email/password authentication.
+- Google authentication.
+- JWT-based authentication.
+- Role-based Customer, Manager and Admin dashboards.
+- Manager application and approval workflow.
+- Booking request management.
+- Event progress tracking.
+- Pay-after-completion SSLCommerz payments.
+- Payment history and transaction records.
+- CaterPro Assistant powered by Gemini.
+- MongoDB aggregation-based analytics.
+- Responsive dashboard layouts.
+- Loading, empty and error states.
+
+## Technology Stack
+
+- Next.js App Router
+- React
+- TypeScript
+- Tailwind CSS
+- Motion
+- Lucide React
+- BetterAuth
+- MongoDB
+- Express.js
+- Zod
+- JOSE
+- SSLCommerz
+- Gemini API
+
+## Installation
+
+```bash
+npm install
+```
+
+Create `.env.local`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000
+```
+
+Start development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Build for production:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Main Routes
 
-## Learn More
+- `/`
+- `/packages`
+- `/packages/[id]`
+- `/about`
+- `/contact`
+- `/login`
+- `/register`
+- `/assistant`
+- `/dashboard/customer`
+- `/dashboard/manager`
+- `/dashboard/admin`
 
-To learn more about Next.js, take a look at the following resources:
+## License
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Developed as part of Assignment-10_CAT_0015.

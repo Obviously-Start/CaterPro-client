@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
   },
@@ -14,6 +13,10 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    const server = process.env.API_SERVER_URL || "http://localhost:5000";
+    return [{ source: "/api/:path*", destination: `${server}/api/:path*` }];
   },
 };
 
