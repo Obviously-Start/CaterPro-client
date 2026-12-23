@@ -3,16 +3,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { LogIn, Mail, Lock, ArrowRight } from "lucide-react";
 
 export default function LoginPage() {
-  const router = useRouter();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -22,8 +20,9 @@ export default function LoginPage() {
 
     try {
       const result = await authClient.signIn.email({
-        email,
+        email: email.trim(),
         password,
+        callbackURL: `${window.location.origin}/dashboard`,
       });
 
       if (result.error) {
@@ -31,9 +30,9 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/dashboard");
-      router.refresh();
-    } catch {
+      window.location.assign(`${window.location.origin}/dashboard`);
+    } catch (err) {
+      console.error("Login error:", err);
       setError("Unable to sign in. Please try again.");
     } finally {
       setLoading(false);
@@ -42,14 +41,23 @@ export default function LoginPage() {
 
   const handleGoogleLogin = async () => {
     setError("");
+    setGoogleLoading(true);
 
     try {
-      await authClient.signIn.social({
+      const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/dashboard",
+        callbackURL: `${window.location.origin}/dashboard`,
+        errorCallbackURL: `${window.location.origin}/login`,
       });
-    } catch {
+
+      if (result.error) {
+        setError(result.error.message || "Google login failed.");
+        setGoogleLoading(false);
+      }
+    } catch (err) {
+      console.error("Google login error:", err);
       setError("Google login failed. Please try again.");
+      setGoogleLoading(false);
     }
   };
 
@@ -75,8 +83,10 @@ export default function LoginPage() {
             <label className="mb-2 block text-sm font-medium text-white/80">
               Email Address
             </label>
+
             <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-[#0B0B0B] px-4">
               <Mail size={18} className="text-[#D5A653]" />
+
               <input
                 required
                 type="email"
@@ -92,8 +102,10 @@ export default function LoginPage() {
             <label className="mb-2 block text-sm font-medium text-white/80">
               Password
             </label>
+
             <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-[#0B0B0B] px-4">
               <Lock size={18} className="text-[#D5A653]" />
+
               <input
                 required
                 type="password"
@@ -112,7 +124,7 @@ export default function LoginPage() {
           )}
 
           <button
-            disabled={loading}
+            disabled={loading || googleLoading}
             type="submit"
             className="primary-button flex h-12 w-full items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -129,16 +141,20 @@ export default function LoginPage() {
 
         <button
           type="button"
+          disabled={loading || googleLoading}
           onClick={handleGoogleLogin}
-          className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-white/15 text-sm font-semibold text-white transition hover:border-[#D5A653] hover:bg-white/5"
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-white/15 text-sm font-semibold text-white transition hover:border-[#D5A653] hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <span className="text-lg font-bold">G</span>
-          Continue with Google
+          {googleLoading ? "Connecting to Google..." : "Continue with Google"}
         </button>
 
         <p className="mt-7 text-center text-sm text-white/55">
           Don&apos;t have an account?{" "}
-          <Link href="/register" className="font-semibold text-[#E8B968] hover:underline">
+          <Link
+            href="/register"
+            className="font-semibold text-[#E8B968] hover:underline"
+          >
             Create Account
           </Link>
         </p>

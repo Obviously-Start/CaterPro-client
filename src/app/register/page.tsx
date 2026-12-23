@@ -14,6 +14,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -23,9 +24,10 @@ export default function RegisterPage() {
 
     try {
       const result = await authClient.signUp.email({
-        name,
-        email,
+        name: name.trim(),
+        email: email.trim(),
         password,
+        callbackURL: `${window.location.origin}/dashboard`,
       });
 
       if (result.error) {
@@ -33,9 +35,9 @@ export default function RegisterPage() {
         return;
       }
 
-      router.push("/dashboard");
-      router.refresh();
-    } catch {
+      window.location.assign(`${window.location.origin}/dashboard`);
+    } catch (err) {
+      console.error("Registration error:", err);
       setError("Unable to register. Please try again.");
     } finally {
       setLoading(false);
@@ -44,14 +46,23 @@ export default function RegisterPage() {
 
   const handleGoogleRegister = async () => {
     setError("");
+    setGoogleLoading(true);
 
     try {
-      await authClient.signIn.social({
+      const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/dashboard",
+        callbackURL: `${window.location.origin}/dashboard`,
+        errorCallbackURL: `${window.location.origin}/register`,
       });
-    } catch {
+
+      if (result.error) {
+        setError(result.error.message || "Google registration failed.");
+        setGoogleLoading(false);
+      }
+    } catch (err) {
+      console.error("Google registration error:", err);
       setError("Google registration failed. Please try again.");
+      setGoogleLoading(false);
     }
   };
 
@@ -77,8 +88,10 @@ export default function RegisterPage() {
             <label className="mb-2 block text-sm font-medium text-white/80">
               Full Name
             </label>
+
             <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-[#0B0B0B] px-4">
               <User size={18} className="text-[#D5A653]" />
+
               <input
                 required
                 minLength={2}
@@ -94,8 +107,10 @@ export default function RegisterPage() {
             <label className="mb-2 block text-sm font-medium text-white/80">
               Email Address
             </label>
+
             <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-[#0B0B0B] px-4">
               <Mail size={18} className="text-[#D5A653]" />
+
               <input
                 required
                 type="email"
@@ -111,8 +126,10 @@ export default function RegisterPage() {
             <label className="mb-2 block text-sm font-medium text-white/80">
               Password
             </label>
+
             <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-[#0B0B0B] px-4">
               <Lock size={18} className="text-[#D5A653]" />
+
               <input
                 required
                 type="password"
@@ -123,6 +140,7 @@ export default function RegisterPage() {
                 className="h-12 w-full bg-transparent text-sm text-white outline-none placeholder:text-white/30"
               />
             </div>
+
             <p className="mt-2 text-xs text-white/40">
               Password must contain at least 8 characters.
             </p>
@@ -135,7 +153,7 @@ export default function RegisterPage() {
           )}
 
           <button
-            disabled={loading}
+            disabled={loading || googleLoading}
             type="submit"
             className="primary-button flex h-12 w-full items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -152,16 +170,20 @@ export default function RegisterPage() {
 
         <button
           type="button"
+          disabled={loading || googleLoading}
           onClick={handleGoogleRegister}
-          className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-white/15 text-sm font-semibold text-white transition hover:border-[#D5A653] hover:bg-white/5"
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-white/15 text-sm font-semibold text-white transition hover:border-[#D5A653] hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <span className="font-bold text-lg">G</span>
-          Continue with Google
+          <span className="text-lg font-bold">G</span>
+          {googleLoading ? "Connecting to Google..." : "Continue with Google"}
         </button>
 
         <p className="mt-7 text-center text-sm text-white/55">
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-[#E8B968] hover:underline">
+          <Link
+            href="/login"
+            className="font-semibold text-[#E8B968] hover:underline"
+          >
             Sign In
           </Link>
         </p>
