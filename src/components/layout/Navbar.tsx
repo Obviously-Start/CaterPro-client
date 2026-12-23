@@ -22,29 +22,45 @@ const navigation = [
   { name: "Contact", href: "/contact" },
 ];
 
+interface NavbarUser {
+  name?: string;
+  email?: string;
+  image?: string | null;
+  role?: string;
+}
+
+function getDashboardPath(role?: string) {
+  const normalizedRole = role
+    ?.trim()
+    .toLowerCase()
+    .replace(/[_-]/g, " ");
+
+  if (normalizedRole === "admin") {
+    return "/dashboard/admin";
+  }
+
+  if (
+    normalizedRole === "manager" ||
+    normalizedRole === "catering manager"
+  ) {
+    return "/dashboard/manager";
+  }
+
+  return "/dashboard/customer";
+}
+
 export default function Navbar() {
   const router = useRouter();
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const { data: session, isPending } = authClient.useSession();
 
-  const user = session?.user as
-    | {
-        name?: string;
-        email?: string;
-        image?: string | null;
-        role?: string;
-      }
-    | undefined;
+  const user = session?.user as NavbarUser | undefined;
 
-  const dashboardPath =
-    user?.role === "Admin"
-      ? "/dashboard/admin"
-      : user?.role === "Manager"
-        ? "/dashboard/manager"
-        : "/dashboard/customer";
+  const dashboardPath = getDashboardPath(user?.role);
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -53,11 +69,14 @@ export default function Navbar() {
 
     try {
       await authClient.signOut();
+
       setDropdownOpen(false);
       setMobileOpen(false);
+
       router.replace("/");
       router.refresh();
-    } catch {
+    } catch (error) {
+      console.error("Logout failed:", error);
       setLoggingOut(false);
     }
   };
@@ -65,6 +84,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0b0b0b]/95 backdrop-blur-xl">
       <nav className="container-custom flex h-20 items-center justify-between">
+        {/* Logo */}
         <Link
           href="/"
           className="flex items-center gap-3"
@@ -79,6 +99,7 @@ export default function Navbar() {
           </span>
         </Link>
 
+        {/* Desktop Navigation */}
         <div className="hidden items-center gap-8 lg:flex">
           {navigation.map((item) => (
             <Link
@@ -91,6 +112,7 @@ export default function Navbar() {
           ))}
         </div>
 
+        {/* Desktop Account */}
         <div className="hidden items-center gap-3 lg:flex">
           {isPending ? (
             <div className="h-10 w-28 animate-pulse rounded-lg bg-white/10" />
@@ -98,8 +120,11 @@ export default function Navbar() {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setDropdownOpen((open) => !open)}
+                onClick={() =>
+                  setDropdownOpen((previous) => !previous)
+                }
                 aria-expanded={dropdownOpen}
+                aria-label="Open account menu"
                 className="flex items-center gap-3 rounded-xl border border-white/10 px-3 py-2 transition hover:border-[#d5a653]/50"
               >
                 {user.image ? (
@@ -118,19 +143,26 @@ export default function Navbar() {
                   {user.name || "My Account"}
                 </span>
 
-                <ChevronDown size={16} className="text-gray-400" />
+                <ChevronDown
+                  size={16}
+                  className={`text-gray-400 transition ${
+                    dropdownOpen ? "rotate-180" : ""
+                  }`}
+                />
               </button>
 
               {dropdownOpen && (
                 <div className="absolute right-0 top-full mt-3 w-60 rounded-xl border border-white/10 bg-[#151515] p-2 shadow-2xl">
                   <div className="border-b border-white/10 px-3 py-3">
                     <p className="truncate text-sm font-semibold text-white">
-                      {user.name}
+                      {user.name || "My Account"}
                     </p>
+
                     <p className="truncate text-xs text-gray-500">
                       {user.email}
                     </p>
-                    <p className="mt-2 text-xs font-semibold text-[#d5a653]">
+
+                    <p className="mt-2 text-xs font-semibold capitalize text-[#d5a653]">
                       {user.role || "Customer"}
                     </p>
                   </div>
@@ -165,24 +197,35 @@ export default function Navbar() {
                 Login
               </Link>
 
-              <Link href="/register" className="primary-button text-sm">
+              <Link
+                href="/register"
+                className="primary-button text-sm"
+              >
                 Get Started
               </Link>
             </>
           )}
         </div>
 
+        {/* Mobile Menu Toggle */}
         <button
           type="button"
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen((previous) => !previous)}
+          onClick={() =>
+            setMobileOpen((previous) => !previous)
+          }
           className="rounded-lg border border-white/10 p-2 text-white lg:hidden"
         >
-          {mobileOpen ? <X size={23} /> : <Menu size={23} />}
+          {mobileOpen ? (
+            <X size={23} />
+          ) : (
+            <Menu size={23} />
+          )}
         </button>
       </nav>
 
+      {/* Mobile Navigation */}
       {mobileOpen && (
         <div className="border-t border-white/10 bg-[#111111] px-5 py-5 lg:hidden">
           <div className="container-custom flex flex-col gap-2">
@@ -211,15 +254,22 @@ export default function Navbar() {
                       className="h-10 w-10 rounded-full object-cover"
                     />
                   ) : (
-                    <UserRound className="text-[#d5a653]" size={22} />
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#d5a653]/15 text-[#d5a653]">
+                      <UserRound size={22} />
+                    </span>
                   )}
 
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-white">
-                      {user.name}
+                      {user.name || "My Account"}
                     </p>
+
                     <p className="truncate text-xs text-gray-500">
                       {user.email}
+                    </p>
+
+                    <p className="mt-1 text-xs capitalize text-[#d5a653]">
+                      {user.role || "Customer"}
                     </p>
                   </div>
                 </div>
@@ -227,7 +277,7 @@ export default function Navbar() {
                 <Link
                   href={dashboardPath}
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-3 py-3 text-sm text-gray-300 hover:bg-white/5"
+                  className="flex items-center gap-2 rounded-lg px-3 py-3 text-sm text-gray-300 transition hover:bg-white/5 hover:text-[#d5a653]"
                 >
                   <LayoutDashboard size={17} />
                   Dashboard
@@ -237,7 +287,7 @@ export default function Navbar() {
                   type="button"
                   onClick={handleLogout}
                   disabled={loggingOut}
-                  className="flex items-center gap-2 rounded-lg px-3 py-3 text-left text-sm text-red-400 hover:bg-red-500/10 disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-lg px-3 py-3 text-left text-sm text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
                 >
                   <LogOut size={17} />
                   {loggingOut ? "Logging out..." : "Logout"}

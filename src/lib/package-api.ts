@@ -34,20 +34,21 @@ interface ApiResponse<T> {
   success: boolean;
   message?: string;
   total?: number;
-  data: T;
+  data?: T;
 }
 
-async function getAuthHeaders(): Promise<HeadersInit> {
+async function getAuthHeaders(): Promise<Headers> {
   const result = await authClient.token();
 
   if (result.error || !result.data?.token) {
     throw new Error("Authentication required. Please login again.");
   }
 
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${result.data.token}`,
-  };
+  const headers = new Headers();
+  headers.set("Content-Type", "application/json");
+  headers.set("Authorization", `Bearer ${result.data.token}`);
+
+  return headers;
 }
 
 async function request<T>(
@@ -56,15 +57,31 @@ async function request<T>(
 ): Promise<ApiResponse<T>> {
   const headers = await getAuthHeaders();
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    ...options,
-    headers: {
-      ...headers,
-      ...options.headers,
-    },
-  });
+  if (options.headers) {
+    new Headers(options.headers).forEach((value, key) => {
+      headers.set(key, value);
+    });
+  }
 
-  const result = await response.json();
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
+      credentials: "include",
+      headers,
+    });
+  } catch {
+    throw new Error("Unable to connect to the server. Please try again.");
+  }
+
+  let result: ApiResponse<T>;
+
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("Invalid server response. Please try again.");
+  }
 
   if (!response.ok || !result.success) {
     throw new Error(result.message || "Something went wrong.");
@@ -99,7 +116,7 @@ export async function updatePackage(
 
 // Deactivate package
 export async function deactivatePackage(id: string) {
-  return request<CateringPackage>(`/api/packages/${id}`, {
+  return request<null>(`/api/packages/${id}`, {
     method: "DELETE",
   });
 }
