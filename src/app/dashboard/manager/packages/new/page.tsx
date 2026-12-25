@@ -4,7 +4,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Plus, Trash2, Save } from "lucide-react";
+import {
+  ArrowLeft,
+  Plus,
+  Trash2,
+  Save,
+  Sparkles,
+  Loader2,
+} from "lucide-react";
 import { createPackage, type MenuItem } from "@/lib/package-api";
 
 interface Category {
@@ -15,13 +22,179 @@ interface Category {
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
+const demoPackages = [
+  {
+    name: "Royal Wedding Feast",
+    description: "An elegant Bengali wedding feast featuring aromatic biryani, traditional curries, premium kebabs and delightful desserts.",
+    keyword: "wedding",
+    price: 1200,
+    min: 50,
+    max: 1000,
+    image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=1200&q=85",
+    foods: ["Chicken Roast", "Kacchi Biryani", "Beef Rezala", "Jali Kebab", "Shahi Firni"],
+  },
+  {
+    name: "Premium Kacchi Feast",
+    description: "A premium traditional Kacchi experience prepared with fragrant rice, tender mutton and authentic Bengali flavours.",
+    keyword: "wedding",
+    price: 950,
+    min: 30,
+    max: 500,
+    image: "https://images.unsplash.com/photo-1563379091339-03246963d96c?w=1200&q=85",
+    foods: ["Mutton Kacchi", "Borhani", "Jali Kebab", "Chicken Roast", "Jorda"],
+  },
+  {
+    name: "Grand Reception Dinner",
+    description: "A luxurious reception dinner with a carefully selected combination of traditional favourites and premium dishes.",
+    keyword: "wedding",
+    price: 1500,
+    min: 100,
+    max: 1500,
+    image: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&q=85",
+    foods: ["Morog Polao", "Beef Rezala", "Grilled Chicken", "Salad", "Shahi Dessert"],
+  },
+  {
+    name: "Corporate Executive Lunch",
+    description: "A professional lunch arrangement designed for corporate meetings, conferences and business events.",
+    keyword: "corporate",
+    price: 650,
+    min: 20,
+    max: 500,
+    image: "https://images.unsplash.com/photo-1547592180-85f173990554?w=1200&q=85",
+    foods: ["Chicken Fried Rice", "Grilled Chicken", "Mixed Vegetables", "Fresh Salad", "Brownie"],
+  },
+  {
+    name: "Birthday Celebration",
+    description: "Make birthdays memorable with delicious party favourites, snacks, refreshing drinks and desserts.",
+    keyword: "birthday",
+    price: 550,
+    min: 15,
+    max: 200,
+    image: "https://images.unsplash.com/photo-1558636508-e0db3814bd1d?w=1200&q=85",
+    foods: ["Chicken Fry", "Fried Rice", "Pasta", "Birthday Cake", "Soft Drinks"],
+  },
+  {
+    name: "Outdoor BBQ Party",
+    description: "A delicious outdoor barbecue experience with freshly grilled meats, naan bread and classic side dishes.",
+    keyword: "outdoor",
+    price: 850,
+    min: 20,
+    max: 300,
+    image: "https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?w=1200&q=85",
+    foods: ["BBQ Chicken", "Beef Seekh Kebab", "Garlic Naan", "Grilled Vegetables", "Mint Salad"],
+  },
+  {
+    name: "Traditional Bengali Feast",
+    description: "Celebrate Bengali food culture with traditional rice, fish, meat curry and authentic local desserts.",
+    keyword: "family",
+    price: 750,
+    min: 20,
+    max: 400,
+    image: "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=1200&q=85",
+    foods: ["Steamed Rice", "Rui Fish Curry", "Beef Bhuna", "Dal", "Mishti Doi"],
+  },
+  {
+    name: "Seafood Special",
+    description: "A special seafood menu featuring delicious fish, prawns and carefully prepared coastal-inspired dishes.",
+    keyword: "seafood",
+    price: 1100,
+    min: 20,
+    max: 300,
+    image: "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?w=1200&q=85",
+    foods: ["Grilled Fish", "Prawn Malai Curry", "Fish Fry", "Jeera Rice", "Lemon Dessert"],
+  },
+  {
+    name: "Family Get-Together",
+    description: "A warm and delicious family dining package suitable for reunions, home celebrations and special gatherings.",
+    keyword: "family",
+    price: 500,
+    min: 10,
+    max: 150,
+    image: "https://images.unsplash.com/photo-1547592180-85f173990554?w=1200&q=85",
+    foods: ["Chicken Polao", "Chicken Roast", "Vegetable Curry", "Salad", "Firni"],
+  },
+  {
+    name: "Kids Party Combo",
+    description: "A fun and colourful menu with kid-friendly favourites, tasty snacks, refreshing drinks and sweet treats.",
+    keyword: "birthday",
+    price: 450,
+    min: 10,
+    max: 150,
+    image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=1200&q=85",
+    foods: ["Mini Pizza", "Chicken Nuggets", "French Fries", "Pasta", "Chocolate Cupcake"],
+  },
+  {
+    name: "Iftar & Ramadan Feast",
+    description: "A generous Ramadan iftar arrangement featuring traditional snacks, refreshing drinks and satisfying main dishes.",
+    keyword: "iftar",
+    price: 600,
+    min: 20,
+    max: 500,
+    image: "https://images.unsplash.com/photo-1547592180-85f173990554?w=1200&q=85",
+    foods: ["Chicken Haleem", "Beguni", "Piyaju", "Dates & Fruits", "Jilapi"],
+  },
+  {
+    name: "Anniversary Dinner",
+    description: "An elegant dinner experience for anniversaries and romantic celebrations with a premium multi-course menu.",
+    keyword: "family",
+    price: 900,
+    min: 10,
+    max: 100,
+    image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200&q=85",
+    foods: ["Creamy Pasta", "Grilled Chicken", "Garlic Bread", "Garden Salad", "Chocolate Mousse"],
+  },
+  {
+    name: "Office Party Buffet",
+    description: "A crowd-pleasing buffet package for office parties, team celebrations and company events.",
+    keyword: "corporate",
+    price: 700,
+    min: 25,
+    max: 500,
+    image: "https://images.unsplash.com/photo-1555244162-803834f70033?w=1200&q=85",
+    foods: ["Beef Tehari", "Chicken Roast", "Mixed Vegetables", "Salad", "Soft Drinks"],
+  },
+  {
+    name: "Premium Buffet Deluxe",
+    description: "An extensive buffet experience with a balanced selection of premium starters, main courses and desserts.",
+    keyword: "corporate",
+    price: 1350,
+    min: 50,
+    max: 1000,
+    image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200&q=85",
+    foods: ["Mutton Biryani", "Grilled Prawns", "Chicken Steak", "Pasta", "Cheesecake"],
+  },
+  {
+    name: "Royal Grand Celebration",
+    description: "Our signature celebration package combining premium Bengali dishes, international favourites and delightful desserts.",
+    keyword: "wedding",
+    price: 1800,
+    min: 100,
+    max: 2000,
+    image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=1200&q=85",
+    foods: ["Royal Kacchi", "Mutton Rezala", "Grilled Prawns", "Chicken Roast", "Premium Dessert Platter"],
+  },
+];
+
+function getFoodCategory(name: string) {
+  const lower = name.toLowerCase();
+
+  if (lower.includes("cake") || lower.includes("dessert") || lower.includes("firni") || lower.includes("doi") || lower.includes("jorda") || lower.includes("mousse") || lower.includes("cheesecake") || lower.includes("cupcake")) return "Dessert";
+  if (lower.includes("drink") || lower.includes("borhani") || lower.includes("lemon")) return "Beverage";
+  if (lower.includes("salad") || lower.includes("vegetable") || lower.includes("dal")) return "Side Dish";
+  if (lower.includes("kebab") || lower.includes("fry") || lower.includes("nugget") || lower.includes("beguni") || lower.includes("piyaju")) return "Starter";
+  return "Main Course";
+}
+
 export default function NewPackagePage() {
   const router = useRouter();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryLoading, setCategoryLoading] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [bulkLoading, setBulkLoading] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState(0);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const [form, setForm] = useState({
     name: "",
@@ -47,15 +220,13 @@ export default function NewPackagePage() {
           throw new Error(result.message || "Failed to load categories.");
         }
 
-        const categoryList = Array.isArray(result.data)
+        const list = Array.isArray(result.data)
           ? result.data
           : result.data?.categories || [];
 
-        setCategories(categoryList);
+        setCategories(list);
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Unable to load categories."
-        );
+        setError(err instanceof Error ? err.message : "Unable to load categories.");
       } finally {
         setCategoryLoading(false);
       }
@@ -64,11 +235,77 @@ export default function NewPackagePage() {
     loadCategories();
   }, []);
 
-  function updateMenuItem(
-    index: number,
-    field: keyof MenuItem,
-    value: string
-  ) {
+  function findCategory(keyword: string) {
+    const matched = categories.find((category) =>
+      category.name.toLowerCase().includes(keyword.toLowerCase())
+    );
+
+    return matched?._id || categories[0]?._id || "";
+  }
+
+  async function createAllDemoPackages() {
+    setError("");
+    setNotice("");
+
+    if (!categories.length) {
+      setError("No categories found. Create categories from Admin Dashboard first.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Create all 15 demo packages in your database? Existing packages will not be deleted. Avoid clicking this twice."
+    );
+
+    if (!confirmed) return;
+
+    setBulkLoading(true);
+    setBulkProgress(0);
+
+    let created = 0;
+
+    try {
+      for (let i = 0; i < demoPackages.length; i++) {
+        const item = demoPackages[i];
+        const categoryId = findCategory(item.keyword);
+
+        if (!categoryId) {
+          throw new Error("Could not find a category for " + item.name);
+        }
+
+        const menu: MenuItem[] = item.foods.map((food) => ({
+          name: food,
+          category: getFoodCategory(food),
+          description: `${food}, freshly prepared by our catering kitchen using quality ingredients.`,
+        }));
+
+        await createPackage({
+          name: item.name,
+          description: item.description,
+          categoryId,
+          pricePerPerson: item.price,
+          minGuests: item.min,
+          maxGuests: item.max,
+          images: [item.image],
+          menuItems: menu,
+        });
+
+        created++;
+        setBulkProgress(created);
+      }
+
+      setNotice(`Successfully created ${created} packages!`);
+      router.push("/dashboard/manager/packages");
+      router.refresh();
+    } catch (err) {
+      setError(
+        `${created} packages created before an error. ${err instanceof Error ? err.message : "Please check your API."}`
+      );
+    } finally {
+      setBulkLoading(false);
+    }
+  }
+
+  function updateMenuItem(index: number, field: keyof MenuItem, value: string) {
     setMenuItems((previous) =>
       previous.map((item, i) =>
         i === index ? { ...item, [field]: value } : item
@@ -78,7 +315,6 @@ export default function NewPackagePage() {
 
   function addMenuItem() {
     if (menuItems.length >= 100) return;
-
     setMenuItems((previous) => [
       ...previous,
       { name: "", category: "", description: "", image: "" },
@@ -87,15 +323,13 @@ export default function NewPackagePage() {
 
   function removeMenuItem(index: number) {
     if (menuItems.length <= 1) return;
-
-    setMenuItems((previous) =>
-      previous.filter((_, i) => i !== index)
-    );
+    setMenuItems((previous) => previous.filter((_, i) => i !== index));
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+    setNotice("");
 
     const images = form.images
       .split(/[\n,]+/)
@@ -105,9 +339,7 @@ export default function NewPackagePage() {
     const cleanedMenuItems = menuItems.map((item) => ({
       name: item.name.trim(),
       category: item.category.trim(),
-      ...(item.description?.trim()
-        ? { description: item.description.trim() }
-        : {}),
+      ...(item.description?.trim() ? { description: item.description.trim() } : {}),
       ...(item.image?.trim() ? { image: item.image.trim() } : {}),
     }));
 
@@ -173,9 +405,7 @@ export default function NewPackagePage() {
       router.push("/dashboard/manager/packages");
       router.refresh();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to create package."
-      );
+      setError(err instanceof Error ? err.message : "Failed to create package.");
     } finally {
       setLoading(false);
     }
@@ -198,59 +428,91 @@ export default function NewPackagePage() {
           </p>
           <h1 className="mt-3 text-3xl font-bold">Create New Package</h1>
           <p className="mt-2 text-sm text-white/50">
-            Add a catering package with pricing, images and menu items.
+            Create individual packages or populate your demo catalogue.
           </p>
         </header>
+
+        <section className="mb-8 rounded-2xl border border-[#D5A653]/30 bg-gradient-to-br from-[#20190F] to-[#151515] p-6 sm:p-8">
+          <div className="flex items-start gap-4">
+            <div className="rounded-xl bg-[#D5A653]/15 p-3 text-[#D5A653]">
+              <Sparkles size={25} />
+            </div>
+            <div className="flex-1">
+              <h2 className="text-xl font-bold">15 Premium Demo Packages</h2>
+              <p className="mt-2 text-sm leading-6 text-white/60">
+                Create 15 catering packages with food images, BDT pricing,
+                guest limits and five menu items per package.
+              </p>
+              <p className="mt-2 text-xs text-white/40">
+                Requires an active Manager account and existing package categories.
+              </p>
+              <button
+                type="button"
+                onClick={createAllDemoPackages}
+                disabled={bulkLoading || categoryLoading || categories.length === 0}
+                className="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-[#D5A653] px-5 py-3 text-sm font-bold text-black transition hover:bg-[#EBC47C] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {bulkLoading ? (
+                  <>
+                    <Loader2 className="animate-spin" size={17} />
+                    Creating {bulkProgress}/15...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={17} />
+                    Create 15 Demo Packages
+                  </>
+                )}
+              </button>
+              {bulkLoading && (
+                <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-[#D5A653] transition-all"
+                    style={{ width: `${(bulkProgress / 15) * 100}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
 
         <form onSubmit={handleSubmit} className="space-y-8">
           <section className="space-y-5 rounded-2xl border border-white/10 bg-[#151515] p-6 sm:p-8">
             <h2 className="text-xl font-semibold">Package Information</h2>
 
             <div>
-              <label className="mb-2 block text-sm text-white/70">
-                Package Name
-              </label>
+              <label className="mb-2 block text-sm text-white/70">Package Name</label>
               <input
                 required
                 minLength={3}
                 maxLength={100}
                 value={form.name}
-                onChange={(e) =>
-                  setForm({ ...form, name: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Premium Wedding Catering"
                 className="form-input"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-white/70">
-                Description
-              </label>
+              <label className="mb-2 block text-sm text-white/70">Description</label>
               <textarea
                 required
                 minLength={20}
                 maxLength={2000}
                 rows={5}
                 value={form.description}
-                onChange={(e) =>
-                  setForm({ ...form, description: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
                 placeholder="Describe your catering package..."
                 className="form-input resize-y"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-white/70">
-                Package Category
-              </label>
+              <label className="mb-2 block text-sm text-white/70">Package Category</label>
               <select
                 required
                 value={form.categoryId}
-                onChange={(e) =>
-                  setForm({ ...form, categoryId: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
                 disabled={categoryLoading}
                 className="form-input"
               >
@@ -273,20 +535,15 @@ export default function NewPackagePage() {
 
           <section className="space-y-5 rounded-2xl border border-white/10 bg-[#151515] p-6 sm:p-8">
             <h2 className="text-xl font-semibold">Pricing & Guests</h2>
-
             <div>
-              <label className="mb-2 block text-sm text-white/70">
-                Price Per Person (BDT)
-              </label>
+              <label className="mb-2 block text-sm text-white/70">Price Per Person (BDT)</label>
               <input
                 required
                 type="number"
                 min="0.01"
                 step="0.01"
                 value={form.pricePerPerson}
-                onChange={(e) =>
-                  setForm({ ...form, pricePerPerson: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, pricePerPerson: e.target.value })}
                 placeholder="e.g. 500"
                 className="form-input"
               />
@@ -294,33 +551,24 @@ export default function NewPackagePage() {
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
-                <label className="mb-2 block text-sm text-white/70">
-                  Minimum Guests
-                </label>
+                <label className="mb-2 block text-sm text-white/70">Minimum Guests</label>
                 <input
                   required
                   type="number"
                   min="1"
                   value={form.minGuests}
-                  onChange={(e) =>
-                    setForm({ ...form, minGuests: e.target.value })
-                  }
+                  onChange={(e) => setForm({ ...form, minGuests: e.target.value })}
                   className="form-input"
                 />
               </div>
-
               <div>
-                <label className="mb-2 block text-sm text-white/70">
-                  Maximum Guests
-                </label>
+                <label className="mb-2 block text-sm text-white/70">Maximum Guests</label>
                 <input
                   required
                   type="number"
                   min="1"
                   value={form.maxGuests}
-                  onChange={(e) =>
-                    setForm({ ...form, maxGuests: e.target.value })
-                  }
+                  onChange={(e) => setForm({ ...form, maxGuests: e.target.value })}
                   className="form-input"
                 />
               </div>
@@ -332,15 +580,12 @@ export default function NewPackagePage() {
             <p className="text-sm text-white/45">
               Add 1–10 image URLs. Enter one URL per line or separate them with commas.
             </p>
-
             <textarea
               required
               rows={4}
               value={form.images}
-              onChange={(e) =>
-                setForm({ ...form, images: e.target.value })
-              }
-              placeholder={"https://example.com/image-1.jpg"}
+              onChange={(e) => setForm({ ...form, images: e.target.value })}
+              placeholder="https://example.com/image-1.jpg"
               className="form-input resize-y"
             />
           </section>
@@ -353,7 +598,6 @@ export default function NewPackagePage() {
                   Add the food items included in this package.
                 </p>
               </div>
-
               <button
                 type="button"
                 onClick={addMenuItem}
@@ -371,10 +615,7 @@ export default function NewPackagePage() {
                 className="space-y-4 rounded-xl border border-white/10 bg-[#0B0B0B] p-5"
               >
                 <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-[#D5A653]">
-                    Menu Item {index + 1}
-                  </h3>
-
+                  <h3 className="font-semibold text-[#D5A653]">Menu Item {index + 1}</h3>
                   <button
                     type="button"
                     onClick={() => removeMenuItem(index)}
@@ -392,21 +633,16 @@ export default function NewPackagePage() {
                     minLength={2}
                     maxLength={100}
                     value={item.name}
-                    onChange={(e) =>
-                      updateMenuItem(index, "name", e.target.value)
-                    }
+                    onChange={(e) => updateMenuItem(index, "name", e.target.value)}
                     placeholder="Food item name"
                     className="form-input"
                   />
-
                   <input
                     required
                     minLength={2}
                     maxLength={50}
                     value={item.category}
-                    onChange={(e) =>
-                      updateMenuItem(index, "category", e.target.value)
-                    }
+                    onChange={(e) => updateMenuItem(index, "category", e.target.value)}
                     placeholder="Food category (e.g. Main Course)"
                     className="form-input"
                   />
@@ -416,9 +652,7 @@ export default function NewPackagePage() {
                   rows={2}
                   maxLength={300}
                   value={item.description || ""}
-                  onChange={(e) =>
-                    updateMenuItem(index, "description", e.target.value)
-                  }
+                  onChange={(e) => updateMenuItem(index, "description", e.target.value)}
                   placeholder="Item description (optional)"
                   className="form-input resize-y"
                 />
@@ -426,9 +660,7 @@ export default function NewPackagePage() {
                 <input
                   type="url"
                   value={item.image || ""}
-                  onChange={(e) =>
-                    updateMenuItem(index, "image", e.target.value)
-                  }
+                  onChange={(e) => updateMenuItem(index, "image", e.target.value)}
                   placeholder="Food image URL (optional)"
                   className="form-input"
                 />
@@ -439,6 +671,12 @@ export default function NewPackagePage() {
           {error && (
             <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400">
               {error}
+            </div>
+          )}
+
+          {notice && (
+            <div className="rounded-xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-400">
+              {notice}
             </div>
           )}
 
