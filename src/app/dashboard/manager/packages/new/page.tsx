@@ -12,7 +12,12 @@ import {
   Sparkles,
   Loader2,
 } from "lucide-react";
-import { createPackage, type MenuItem } from "@/lib/package-api";
+import {
+  createPackage,
+  getManagerPackages,
+  updatePackage,
+  type MenuItem,
+} from "@/lib/package-api";
 
 interface Category {
   _id: string;
@@ -205,10 +210,6 @@ const demoPackages = [
   },
 ];
 
-/*
- * Menu item image selection.
- * Every demo food item receives an image URL before being sent to the API.
- */
 const foodImages = {
   biryani:
     "https://images.unsplash.com/photo-1563379091339-03246963d96c?w=900&q=85",
@@ -233,7 +234,9 @@ const foodImages = {
   pasta:
     "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=900&q=85",
   pizza:
-    "https://images.unsplash.com/photo-157 pizza-placeholder?w=900&q=85",
+    "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=900&q=85",
+  fries:
+    "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=900&q=85",
   dessert:
     "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=900&q=85",
   cake:
@@ -242,6 +245,8 @@ const foodImages = {
     "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=900&q=85",
   dates:
     "https://images.unsplash.com/photo-1601493700631-2b16ec4b4716?w=900&q=85",
+  bread:
+    "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=900&q=85",
   default:
     "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=900&q=85",
 };
@@ -251,6 +256,8 @@ function getFoodImage(name: string) {
 
   if (lower.includes("biryani") || lower.includes("kacchi")) return foodImages.biryani;
   if (lower.includes("rice") || lower.includes("polao") || lower.includes("tehari")) return foodImages.rice;
+  if (lower.includes("pizza")) return foodImages.pizza;
+  if (lower.includes("fries")) return foodImages.fries;
   if (lower.includes("chicken")) return foodImages.chicken;
   if (lower.includes("roast") || lower.includes("rezala") || lower.includes("bhuna")) return foodImages.roast;
   if (lower.includes("beef") || lower.includes("mutton")) return foodImages.beef;
@@ -260,9 +267,19 @@ function getFoodImage(name: string) {
   if (lower.includes("vegetable") || lower.includes("dal")) return foodImages.vegetable;
   if (lower.includes("salad")) return foodImages.salad;
   if (lower.includes("pasta") || lower.includes("noodle")) return foodImages.pasta;
-  if (lower.includes("pizza")) return foodImages.pizza;
+  if (lower.includes("naan") || lower.includes("bread")) return foodImages.bread;
   if (lower.includes("cake") || lower.includes("cupcake") || lower.includes("cheesecake")) return foodImages.cake;
-  if (lower.includes("dessert") || lower.includes("firni") || lower.includes("doi") || lower.includes("jorda") || lower.includes("mousse") || lower.includes("jilapi")) return foodImages.dessert;
+  if (
+    lower.includes("dessert") ||
+    lower.includes("firni") ||
+    lower.includes("doi") ||
+    lower.includes("jorda") ||
+    lower.includes("mousse") ||
+    lower.includes("jilapi") ||
+    lower.includes("brownie")
+  ) {
+    return foodImages.dessert;
+  }
   if (lower.includes("drink") || lower.includes("borhani") || lower.includes("lemon")) return foodImages.drink;
   if (lower.includes("dates") || lower.includes("fruits")) return foodImages.dates;
 
@@ -318,6 +335,15 @@ function getFoodCategory(name: string) {
   }
 
   return "Main Course";
+}
+
+function buildDemoMenu(foods: string[]): MenuItem[] {
+  return foods.map((food) => ({
+    name: food,
+    category: getFoodCategory(food),
+    description: `${food}, freshly prepared by our catering kitchen using quality ingredients.`,
+    image: getFoodImage(food),
+  }));
 }
 
 export default function NewPackagePage() {
@@ -394,7 +420,7 @@ export default function NewPackagePage() {
     }
 
     const confirmed = window.confirm(
-      "Create all 15 demo packages with their food images? Existing packages will not be deleted. Avoid clicking this twice."
+      "This will update existing demo packages with food images and create only missing demo packages. Continue?"
     );
 
     if (!confirmed) return;
@@ -403,45 +429,64 @@ export default function NewPackagePage() {
     setBulkProgress(0);
 
     let created = 0;
+    let updated = 0;
+    let processed = 0;
 
     try {
-      for (let i = 0; i < demoPackages.length; i++) {
-        const item = demoPackages[i];
+      // Load the logged-in manager's existing active packages.
+      const existingResponse = await getManagerPackages();
+      const existingPackages = existingResponse.data || [];
+
+      for (const item of demoPackages) {
         const categoryId = findCategory(item.keyword);
 
         if (!categoryId) {
           throw new Error("Could not find a category for " + item.name);
         }
 
-        const menu: MenuItem[] = item.foods.map((food) => ({
-          name: food,
-          category: getFoodCategory(food),
-          description: `${food}, freshly prepared by our catering kitchen using quality ingredients.`,
-          image: getFoodImage(food),
-        }));
+        const menu = buildDemoMenu(item.foods);
 
-        await createPackage({
-          name: item.name,
-          description: item.description,
-          categoryId,
-          pricePerPerson: item.price,
-          minGuests: item.min,
-          maxGuests: item.max,
-          images: [item.image],
-          menuItems: menu,
-        });
+        const existingPackage = existingPackages.find(
+          (pkg) =>
+            pkg.name.trim().toLowerCase() === item.name.toLowerCase()
+        );
 
-        created++;
-        setBulkProgress(created);
+        if (existingPackage) {
+          // Update the existing package instead of creating a duplicate.
+          await updatePackage(existingPackage._id, {
+            menuItems: menu,
+          });
+
+          updated++;
+        } else {
+          // Create only packages that do not already exist.
+          await createPackage({
+            name: item.name,
+            description: item.description,
+            categoryId,
+            pricePerPerson: item.price,
+            minGuests: item.min,
+            maxGuests: item.max,
+            images: [item.image],
+            menuItems: menu,
+          });
+
+          created++;
+        }
+
+        processed++;
+        setBulkProgress(processed);
       }
 
-      setNotice(`Successfully created ${created} packages with menu item images!`);
+      setNotice(
+        `Completed! ${created} packages created and ${updated} existing packages updated with food images.`
+      );
 
       router.push("/dashboard/manager/packages");
       router.refresh();
     } catch (err) {
       setError(
-        `${created} packages created before an error. ${
+        `${processed} of 15 packages processed. ${created} created, ${updated} updated. ${
           err instanceof Error ? err.message : "Please check your API."
         }`
       );
@@ -504,22 +549,41 @@ export default function NewPackagePage() {
     if (
       images.length < 1 ||
       images.length > 10 ||
-      images.some((url) => !/^https?:\/\/.+/i.test(url))
+      images.some((url) => {
+        try {
+          const parsed = new URL(url);
+          return !["http:", "https:"].includes(parsed.protocol);
+        } catch {
+          return true;
+        }
+      })
     ) {
       setError("Provide 1–10 valid package image URLs.");
       return;
     }
 
     if (
-      cleanedMenuItems.some(
-        (item) =>
+      cleanedMenuItems.some((item) => {
+        let invalidImage = false;
+
+        if (item.image) {
+          try {
+            const parsed = new URL(item.image);
+            invalidImage = !["http:", "https:"].includes(parsed.protocol);
+          } catch {
+            invalidImage = true;
+          }
+        }
+
+        return (
           item.name.length < 2 ||
           item.name.length > 100 ||
           item.category.length < 2 ||
           item.category.length > 50 ||
           (item.description && item.description.length > 300) ||
-          (item.image && !/^https?:\/\/.+/i.test(item.image))
-      )
+          invalidImage
+        );
+      })
     ) {
       setError("Please complete each menu item correctly.");
       return;
@@ -597,12 +661,14 @@ export default function NewPackagePage() {
               <h2 className="text-xl font-bold">15 Premium Demo Packages</h2>
 
               <p className="mt-2 text-sm leading-6 text-white/60">
-                Create 15 catering packages with package cover images,
-                food images for all 75 menu items, BDT pricing and guest limits.
+                Create or repair 15 catering packages with package cover
+                images, food images for all 75 menu items, BDT pricing and
+                guest limits.
               </p>
 
               <p className="mt-2 text-xs text-white/40">
-                Requires an active Manager account and existing package categories.
+                Existing packages belonging to this Manager will be updated
+                instead of duplicated.
               </p>
 
               <button
@@ -616,12 +682,12 @@ export default function NewPackagePage() {
                 {bulkLoading ? (
                   <>
                     <Loader2 className="animate-spin" size={17} />
-                    Creating {bulkProgress}/15...
+                    Processing {bulkProgress}/15...
                   </>
                 ) : (
                   <>
                     <Sparkles size={17} />
-                    Create 15 Demo Packages
+                    Create / Repair 15 Demo Packages
                   </>
                 )}
               </button>
