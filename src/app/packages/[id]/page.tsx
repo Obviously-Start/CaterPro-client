@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -43,6 +42,56 @@ interface CateringPackage {
 interface Category {
   _id: string;
   name: string;
+}
+
+const unsplash = (id: string) =>
+  `https://images.unsplash.com/photo-${id}?w=900&q=85`;
+
+const fallbackImages: [RegExp, string][] = [
+  [/biryani|kacchi|tehari|polao|rice/, unsplash("1563379091339-03246963d96a")],
+  [/chicken|roast|rezala/, unsplash("1603894584373-5ac82b2ae398")],
+  [/beef|mutton|bhuna|kebab/, unsplash("1544025162-d76694265947")],
+  [/fish|rui|prawn|seafood/, unsplash("1519708227418-c8fd9a32b7a2")],
+  [/salad|vegetable|dal/, unsplash("1512621776951-a57141f2eefd")],
+  [/naan|bread/, unsplash("1509440159596-0249088772ff")],
+  [/drink|borhani|lemonade|juice/, unsplash("1544145945-f90425340c7e")],
+  [/cake|dessert|firni|doi|jorda|mousse|jilapi|brownie/, unsplash("1578985545062-69928b1d9587")],
+  [/pizza/, unsplash("1513104890138-7c749659a591")],
+];
+
+const defaultFoodImage = unsplash("1555244162-803834f70033");
+
+function getFallbackImage(name: string) {
+  const lower = name.toLowerCase();
+  const match = fallbackImages.find(([pattern]) => pattern.test(lower));
+  return match ? match[1] : defaultFoodImage;
+}
+
+function MenuItemImage({ item }: { item: MenuItem }) {
+  const sources = [item.image, getFallbackImage(item.name)].filter(
+    (source): source is string => Boolean(source)
+  );
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const src = sources[sourceIndex];
+
+  if (!src) {
+    return (
+      <div className="flex aspect-[16/9] items-center justify-center bg-[#202020] text-zinc-600">
+        <UtensilsCrossed size={40} />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      key={src}
+      src={src}
+      alt={item.name}
+      referrerPolicy="no-referrer"
+      onError={() => setSourceIndex((current) => current + 1)}
+      className="aspect-[16/9] w-full object-cover"
+    />
+  );
 }
 
 export default function PackageDetailsPage() {
@@ -274,7 +323,7 @@ export default function PackageDetailsPage() {
         <div className="mt-20">
           <div className="mb-8">
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#d5a653]">
-              What's Included
+              What&apos;s Included
             </p>
             <h2 className="mt-3 text-3xl font-bold">
               Package Menu
@@ -288,20 +337,10 @@ export default function PackageDetailsPage() {
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {packageData.menuItems.map((item, index) => (
                 <article
-                  key={`${item.name}-${index}`}
+                  key={`${packageData._id}-${item.name}-${index}`}
                   className="overflow-hidden rounded-2xl border border-white/10 bg-[#141414] transition hover:border-[#d5a653]/30"
                 >
-                  {item.image ? (
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="aspect-[16/9] w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex aspect-[16/9] items-center justify-center bg-[#202020] text-zinc-600">
-                      <UtensilsCrossed size={40} />
-                    </div>
-                  )}
+                  <MenuItemImage item={item} />
 
                   <div className="p-5">
                     <span className="text-xs font-medium text-[#d5a653]">
